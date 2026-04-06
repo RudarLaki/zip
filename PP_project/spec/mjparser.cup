@@ -1,0 +1,719 @@
+package rs.ac.bg.etf.pp1;
+
+
+
+import java_cup.runtime.*;
+
+import org.apache.log4j.*;
+
+import rs.ac.bg.etf.pp1.ast.*;
+
+
+
+parser code {:
+
+
+
+	boolean errorDetected;
+
+	Logger log = Logger.getLogger(getClass());
+
+
+
+	public void report_fatal_error(String message, Object info) throws java.lang.Exception{
+
+		done_parsing();
+
+		report_error(message, info);
+
+	}
+
+	
+
+	public void syntax_error(Symbol cur_token){
+
+		report_error("\nSintaksna greska", cur_token);
+
+	}
+
+	
+
+	public void unrecovered_syntax_error(Symbol cur_token) throws java.lang.Exception{
+
+		report_fatal_error("Fatalna greska, parsiranje nemoguce nastaviti", cur_token);
+
+	}
+
+	
+
+	public void report_error(String message, Object info){
+
+		errorDetected = true;
+
+		StringBuilder msg = new StringBuilder(message);
+
+		if(info instanceof Symbol)
+
+			msg.append(" na liniji ").append(((Symbol)info).left);
+
+		log.error(msg.toString());
+
+	}
+
+:}
+
+
+
+init with {:
+
+	errorDetected = false;
+
+:}
+
+
+
+
+
+scan with {:
+
+	Symbol s = this.getScanner().next_token();
+
+	if(s != null && s.value != null)
+
+		log.info(s.toString() + " " + s.value.toString());
+
+	return s;
+
+:}
+
+
+
+terminal PROGRAM,
+
+
+
+		 CONST,
+
+		 ENUM,
+
+
+
+		 NEW,
+
+		 PRINT,
+
+		 READ,
+
+		 RETURN,
+
+		 VOID,
+
+		 BREAK,
+
+		 CONTINUE,
+
+		 FOR,
+
+		 LENGTH,
+
+		 
+
+		 IF,
+
+		 ELSE,
+
+		 SWITCH,
+
+		 CASE,
+
+		 
+
+		 PLUS,
+
+		 MINUS,
+
+		 MUL,
+
+		 DIV,
+
+		 MOD,
+
+		 ASSIGN,
+
+		 INC,
+
+		 DEC,
+
+		 
+
+		 EQ,
+
+		 NEQ,
+
+		 GREATER,
+
+		 GREATER_EQUAL,
+
+		 LESS,
+
+		 LESS_EQUAL,
+
+		 AND,
+
+		 OR,
+
+		 
+
+		 SEMICOLON,
+
+		 COLON,
+
+		 COMMA,
+
+		 DOT,
+
+		 
+
+		 LPAREN,
+
+		 RPAREN,
+
+		 LBRACKET,
+
+		 RBRACKET,
+
+		 LBRACE,
+
+		 RBRACE,
+
+		 QUESTION_MARK,
+
+		 WHILE;
+
+
+
+
+
+terminal String IDENT;
+
+terminal Integer BOOL, NUMBER;
+
+terminal Character CHAR;
+
+
+
+/* { 0+, [ 0-1, (num | char) */
+
+
+
+nonterminal 		   	Program,
+
+						ProgramName,
+
+						
+
+						DeclList,
+
+						Decl,
+
+						
+
+						ConstDeclList,
+
+						ConstDeclRest,
+
+						ConstVal,						
+
+						
+
+						VarDeclList,
+
+						EnumDecl,
+
+						
+
+						Type,
+
+						
+
+						MethodDeclList,
+
+						MethodType,
+
+						MethodDecl,
+
+						MethodVarDeclList,
+
+						
+
+						FormParsList,
+
+						FormParsDecl,
+
+						FormParsRest,
+
+						
+
+						StatementList,
+
+						Statement,
+
+						
+
+						Condition,
+
+						CondTerm,
+
+						CondTermRest,
+
+						CondFact,
+
+						CondFactRest,						
+
+						
+
+						Assignop,
+
+						Relop,
+
+						Addop,
+
+						Mulop,
+
+						
+
+						FactorMinus,
+
+						Factor,
+
+						FactorList,
+
+						
+
+						Term,
+
+						TermList,
+
+						
+
+						Expression,
+
+						
+
+						Designator,
+
+						DesignatorDot,
+
+						DesignatorRest,
+
+						
+
+						
+
+						ActPars,
+
+						ActParsRest
+
+						;
+
+
+
+Program ::= (Program) PROGRAM ProgramName DeclList LBRACE MethodDeclList RBRACE ;
+
+
+
+ProgramName ::= (ProgramName) IDENT;
+
+
+
+DeclList ::= (DeclList_const) DeclList Decl;
+
+
+
+Decl ::= 	(Decl_const) ConstDeclList
+
+			|        
+
+			(Decl_var) VarDeclList
+
+			|
+
+			(Decl_enum) EnumDecl
+
+			|
+
+			(Decl_e) /* epsilon */
+
+			;
+
+			
+
+ConstDeclList ::= (ConstDeclList) CONST Type IDENT EQ ConstVal ConstDeclRest SEMICOLON;
+
+
+
+ConstDeclRest ::= 	(ConstDeclRest_decl) COMMA IDENT EQ ConstVal ConstDeclRest
+
+					|
+
+					(ConstDeclRest_e) /* epsilon */
+
+					;
+
+					
+
+ConstVal ::= 	(ConstVal_char) CHAR
+
+				|
+
+				(ConstVal_bool) BOOL
+
+				|
+
+				(ConstVal_num) NUMBER
+
+				;
+
+				
+
+			
+
+VarDeclList ::= (VarDeclList) Type VarDecl VarDeclRest SEMICOLON;
+
+
+
+VarDeclRest ::= 	(VarDeclRest_decl) COMMA VarDecl VarDeclRest
+
+					|
+
+					(VarDeclRest_e) /* epsilon */
+
+					;				
+
+
+
+VarDecl ::= (VarDecl_var) IDENT 
+
+			|
+
+			(VarDecl_array) IDENT LBRACKET RBRACKET
+
+			;
+
+
+
+
+
+EnumDecl ::= (EnumDecl) ENUM IDENT LBRACE EnumVals RBRACE SEMICOLON;
+
+
+
+EnumVals ::= 	    (EnumValsSingl) EnumDeclVal EnumDeclValRest
+
+					|
+
+					(EnumDeclRest_e) /* epsilon */
+
+					;	
+
+					
+
+EnumDeclValRest ::= (EnumDeclValRestComma) COMMA EnumDeclVal EnumDeclValRest
+
+					|
+
+					(EnumDeclValRest_e) /* epsilon */
+
+					;	
+
+					
+
+EnumDeclVal ::= (EnumDeclValNoAssign) IDENT
+
+				|
+
+				(EnumDeclValAssign) IDENT EQ NUMBER 
+
+				;
+
+
+
+MethodDeclList ::= (MethodDeclList) MethodType MethodDecl MethodDeclList;
+
+
+
+MethodType ::= (MethodType_type) Type
+
+               |
+
+               (MethodType_void) VOID
+
+               ;
+
+
+
+MethodDecl ::= (MethodDecl) MethodType IDENT LPAREN FormParsList RPAREN MethodVarDeclList LBRACE StatementList RBRACE;
+
+
+
+MethodVarDeclList ::= (MethodVarDeclList_decl) VarDeclList
+
+                      |
+
+                      (MethodVarDeclList_e) /* epsilon */
+
+                      ;
+
+
+
+FormParsList ::= (FormParsList_rest) FormParsDecl FormParsRest
+
+				 |
+
+				 (FormParsList_e) /* epsilon */	
+
+				 ;	  
+
+				  
+
+FormParsRest ::= (FormParsRest) COMMA FormParsDecl FormParsRest;
+
+				 
+
+FormParsDecl ::= (FormParsDecl) Type VarDecl;
+
+
+
+StatementList ::= (StatementList_decl) Statement StatementList
+
+                  |
+
+                  (StatementList_e) /* epsilon */
+
+                  ; 
+
+                  
+
+Statement ::= (Statement_if) IF LPAREN Condition RPAREN Statement
+
+			  |
+
+			  (Statement_if_else) IF LPAREN Condition RPAREN Statement ELSE Statement
+
+			  ;
+
+			  
+
+Condition ::= (Condition) CondTerm CondTermRest;
+
+
+
+CondTermRest ::= (CondTermRest_or) OR CondTerm CondTermRest
+
+				 |
+
+				 (CondTermRest_e) /* epsilon */
+
+				 ;
+
+
+
+CondTerm ::= (CondTerm) CondFact CondFactRest;
+
+
+
+CondFactRest ::= (CondFactRest_and) AND CondFact CondFactRest
+
+				 |
+
+				 (CondFactRest_e) /* epsilon */
+
+				 ;
+
+
+
+CondFact ::= (CondFact_expr) Expression
+
+			 |
+
+			 (CondFact_rel_expr) Expression Relop Expression
+
+			 ;
+
+
+
+
+
+				 
+
+Expression ::= (Expression_term) Term TermList
+
+			   |
+
+			   (Expression_ternary) CondFact QUESTION_MARK Expression COLON Expression			   
+
+			   |
+
+			   ;
+
+
+
+TermList ::= (TermList_term) Addop Term TermList
+
+			 |
+
+			 (TermList_e) /* epsilon */
+
+			 ;
+
+			
+
+Term ::= (Term_f) Factor FactorList;
+
+
+
+FactorList ::= (FactorList_mul) Mulop Term FactorList
+
+ 	  		   |
+
+			   (FactorList_e) /* epsilon */
+
+			   ;
+
+
+
+Factor ::= (Factor_designator) FactorMinus Designator
+
+           |
+
+           (Factor_designator_f) FactorMinus Designator LPAREN ActPars RPAREN
+
+           |
+
+           (Factor_num) FactorMinus NUMBER
+
+           |
+
+           (Factor_char) CHAR
+
+           |
+
+           (Factor_bool) BOOL
+
+           |
+
+           (Factor_new) NEW Type LBRACKET Expression RBRACKET
+
+           |
+
+           (Factor_expr) LPAREN Expression RPAREN
+
+           ;
+
+
+
+FactorMinus ::= (FactorMinus_minus) MINUS
+
+				|
+
+				(FactorMinus_minus_e) /* epsilon */
+
+			    ;
+
+			    
+
+Designator ::= (Designator) IDENT DesignatorRest;
+
+
+
+DesignatorRest ::= (DesignatorRest_dot) DOT DesignatorDot DesignatorRest
+
+				   |
+
+				   (DesignatorRest_expr) LBRACKET Expression RBRACKET DesignatorRest
+
+				   |
+
+				   (DesignatorRest_e) /* epsilon */
+
+			       ;
+
+			       
+
+DesignatorDot ::= (DesignatorDot_length) LENGTH
+
+                  |
+
+                  (DesignatorDot_ident) IDENT
+
+                  ;				   
+
+			    
+
+ActPars ::= (ActPars_e) Expression ActParsRest;
+
+
+
+ActParsRest ::= (ActParsRest_expr) COMMA Expression ActParsRest
+
+                |
+
+                (ActParsRest_e) /* epsilon */
+
+			    ; 
+
+			
+
+
+
+Assignop ::= (Asignnop) ASSIGN;
+
+
+
+Relop ::= (Relop_eq) EQ
+
+		  |
+
+		  (Relop_neq) NEQ
+
+		  |
+
+		  (Relop_gr) GREATER
+
+		  |
+
+		  (Relop_greq) GREATER_EQUAL
+
+		  |
+
+		  (Relop_less) LESS
+
+		  |
+
+		  (Relop_lesseq) LESS_EQUAL
+
+		  ;
+
+
+
+Addop ::= (Addop_add) PLUS
+
+		  |
+
+		  (Addop_sub) MINUS
+
+		  ;
+
+
+
+Mulop ::= (Mulop_mul) MUL
+
+		  |
+
+		  (Mulop_div) DIV
+
+		  |
+
+		  (Mulop_mod) MOD
+
+		  ;

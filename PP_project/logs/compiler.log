@@ -1,0 +1,14 @@
+=== DELETING OLD FILES ====== GENERATING LEXER WITH JFLEX ===Reading "spec\mjflexer.flex"
+Constructing NFA : 214 states in NFA
+Converting NFA to DFA : 
+............................................................................................................................
+128 states before minimization, 117 states in minimized DFA
+Writing code to ".\src\rs\ac\bg\etf\pp1\Yylex.java"
+=== GENERATING PARSER WITH JavaCUP ====== JavaCUP OUTPUT ===Opening files...
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java_cup.astext.AstSymInfo.getType()" because "this.lhInfo" is null
+	at java_cup.astext.CUP$AstParser$actions.CUP$AstParser$do_action(AstParser.java:894)
+	at java_cup.astext.AstParser.do_action(AstParser.java:342)
+	at java_cup.runtime.lr_parser.parse(lr_parser.java:569)
+	at java_cup.Main.main(Main.java:195)
+
+=== PARSER CONFLICTS SUMMARY ===
